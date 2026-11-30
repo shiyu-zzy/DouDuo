@@ -1,0 +1,49 @@
+name: iOS Unsigned Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 工具链版本
+        run: |
+          xcodebuild -version
+          xcode-select -p
+
+      - name: 安装 XcodeGen
+        run: brew install xcodegen
+
+      - name: 下载 VLCKit（约 1GB）
+        run: sh scripts/fetch-vlckit.sh
+
+      - name: 生成 Xcode 工程
+        run: xcodegen generate
+
+      - name: 编译（无签名）
+        run: |
+          set -o pipefail
+          xcodebuild -project DouDuo.xcodeproj -scheme DouDuo -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build 2>&1 | tee build.log | tail -n 80
+
+      - name: 打包未签名 IPA
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -type d | head -n1)
+          echo "APP=$APP"
+          test -n "$APP"
+          python3 scripts/package_unsigned.py "$APP" dist
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: douduo-unsigned
+          path: dist/*.ipa
+          if-no-files-found: error

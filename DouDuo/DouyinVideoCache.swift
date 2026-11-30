@@ -127,6 +127,8 @@ actor DYVideoCache {
     init() {
         let cfg = URLSessionConfiguration.default
         cfg.httpMaximumConnectionsPerHost = 6
+        // 同 DYStreamCache：境外线路的 h3 节点会被限速，离线缓存也强制走 HTTP/2。
+        cfg.assumesHTTP3Capable = false
         cfg.timeoutIntervalForRequest = 30
         cfg.timeoutIntervalForResource = 600
         cfg.waitsForConnectivity = false

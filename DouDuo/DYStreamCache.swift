@@ -535,6 +535,9 @@ final class DYStreamLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked 
     private static func makeSession() -> URLSession {
         let c = URLSessionConfiguration.default
         c.httpMaximumConnectionsPerHost = 6
+        // 日本等境外线路上，抖音的 overseas h3 边缘节点常被限速（实测同一视频
+        // h3 节点 10–25 KB/s、h2 节点 15 MB/s），这里强制走 HTTP/2。
+        c.assumesHTTP3Capable = false
         c.timeoutIntervalForRequest = 20
         c.urlCache = nil
         c.requestCachePolicy = .reloadIgnoringLocalCacheData
